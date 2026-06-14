@@ -1,43 +1,18 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Circle,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/db";
+import { cn } from "@/lib/utils";
+import { STATUS_META, PRIORITY_META } from "@/lib/constants";
+import type { Status, Priority } from "@/types";
 
-const priorityConfig: Record<string, { label: string; className: string }> = {
-  URGENT: { label: "긴급", className: "bg-red-100 text-red-600" },
-  HIGH: { label: "높음", className: "bg-orange-100 text-orange-600" },
-  MEDIUM: { label: "보통", className: "bg-blue-100 text-blue-600" },
-  LOW: { label: "낮음", className: "bg-gray-100 text-gray-500" },
-};
-
-const statusGroups = [
-  {
-    key: "IN_PROGRESS",
-    label: "진행 중",
-    icon: <Clock className="w-4 h-4 text-blue-500" />,
-  },
-  {
-    key: "TODO",
-    label: "대기",
-    icon: <Circle className="w-4 h-4 text-gray-400" />,
-  },
-  {
-    key: "DONE",
-    label: "완료",
-    icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-  },
-  {
-    key: "CANCELLED",
-    label: "취소",
-    icon: <AlertCircle className="w-4 h-4 text-red-400" />,
-  },
-] as const;
+// 프로젝트 상세에서는 진행 중인 태스크를 먼저 보여주기 위해 별도 순서를 사용한다
+const DETAIL_STATUS_ORDER: Status[] = [
+  "IN_PROGRESS",
+  "TODO",
+  "DONE",
+  "CANCELLED",
+];
 
 export default async function ProjectDetailPage({
   params,
@@ -129,14 +104,16 @@ export default async function ProjectDetailPage({
 
         {/* 태스크 목록 */}
         <div className="space-y-4">
-          {statusGroups.map(({ key, label, icon }) => {
+          {DETAIL_STATUS_ORDER.map((key) => {
+            const meta = STATUS_META[key];
+            const StatusIcon = meta.icon;
             const groupTasks = project.tasks.filter((t) => t.status === key);
             return (
               <div key={key}>
                 <div className="flex items-center gap-2 mb-2">
-                  {icon}
+                  <StatusIcon className={cn("w-4 h-4", meta.iconColor)} />
                   <span className="text-sm font-semibold text-gray-700">
-                    {label}
+                    {meta.label}
                   </span>
                   <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
                     {groupTasks.length}
@@ -150,13 +127,16 @@ export default async function ProjectDetailPage({
                   <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
                     {groupTasks.map((task) => {
                       const priority =
-                        priorityConfig[task.priority] ?? priorityConfig.MEDIUM;
+                        PRIORITY_META[task.priority as Priority] ??
+                        PRIORITY_META.MEDIUM;
                       return (
                         <div
                           key={task.id}
                           className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors"
                         >
-                          {icon}
+                          <StatusIcon
+                            className={cn("w-4 h-4 shrink-0", meta.iconColor)}
+                          />
                           <div className="flex-1 min-w-0">
                             <p
                               className={`text-sm font-medium ${key === "DONE" ? "line-through text-gray-400" : "text-gray-800"}`}
@@ -177,7 +157,7 @@ export default async function ProjectDetailPage({
                             </span>
                           )}
                           <span
-                            className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${priority.className}`}
+                            className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${priority.badgeClassName}`}
                           >
                             {priority.label}
                           </span>

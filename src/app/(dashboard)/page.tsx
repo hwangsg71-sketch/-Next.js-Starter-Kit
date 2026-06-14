@@ -5,39 +5,12 @@ import {
   BarChart3,
   Plus,
   ArrowRight,
-  Circle,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
-
-const priorityConfig: Record<string, { label: string; className: string }> = {
-  URGENT: { label: "긴급", className: "bg-red-100 text-red-600" },
-  HIGH: { label: "높음", className: "bg-orange-100 text-orange-600" },
-  MEDIUM: { label: "보통", className: "bg-blue-100 text-blue-600" },
-  LOW: { label: "낮음", className: "bg-gray-100 text-gray-500" },
-};
-
-const statusConfig: Record<string, { label: string; icon: React.ReactNode }> = {
-  TODO: {
-    label: "대기",
-    icon: <Circle className="w-3.5 h-3.5 text-gray-400" />,
-  },
-  IN_PROGRESS: {
-    label: "진행 중",
-    icon: <Clock className="w-3.5 h-3.5 text-blue-500" />,
-  },
-  DONE: {
-    label: "완료",
-    icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
-  },
-  CANCELLED: {
-    label: "취소",
-    icon: <AlertCircle className="w-3.5 h-3.5 text-red-400" />,
-  },
-};
+import { cn } from "@/lib/utils";
+import { STATUS_META, PRIORITY_META } from "@/lib/constants";
+import type { Status, Priority } from "@/types";
 
 export default async function DashboardPage() {
   const [projects, tasks, userCount] = await Promise.all([
@@ -225,14 +198,21 @@ export default async function DashboardPage() {
             <div className="space-y-2">
               {tasks.map((task) => {
                 const priority =
-                  priorityConfig[task.priority] ?? priorityConfig.MEDIUM;
-                const status = statusConfig[task.status] ?? statusConfig.TODO;
+                  PRIORITY_META[task.priority as Priority] ??
+                  PRIORITY_META.MEDIUM;
+                const status =
+                  STATUS_META[task.status as Status] ?? STATUS_META.TODO;
+                const StatusIcon = status.icon;
                 return (
                   <div
                     key={task.id}
                     className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
                   >
-                    <span className="shrink-0">{status.icon}</span>
+                    <span className="shrink-0">
+                      <StatusIcon
+                        className={cn("w-3.5 h-3.5", status.iconColor)}
+                      />
+                    </span>
                     <div className="flex-1 min-w-0">
                       <p
                         className={`text-sm font-medium truncate ${task.status === "DONE" ? "line-through text-gray-400" : "text-gray-800"}`}
@@ -244,7 +224,7 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${priority.className}`}
+                      className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${priority.badgeClassName}`}
                     >
                       {priority.label}
                     </span>
